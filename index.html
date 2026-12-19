@@ -68,13 +68,13 @@
       100% { opacity: 1; transform: scale(1.06); }
     }
 
-    /* Full-screen purple popper/confetti canvas */
+    /* Full-screen purple popper/confetti canvas ABOVE the modal */
     #popperCanvas {
       position: fixed;
       inset: 0;
       width: 100vw;
       height: 100vh;
-      z-index: 950;
+      z-index: 1200;
       pointer-events: none;
     }
 
@@ -308,7 +308,7 @@
       position: fixed;
       right: 20px;
       bottom: 20px;
-      z-index: 1100;
+      z-index: 1300;
       background: #241047;
       color: var(--text);
       border: 1px solid var(--magenta);
