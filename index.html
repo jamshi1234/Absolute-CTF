@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Absolute CTF // Rig Portal</title>
+  <style>
+    :root { --bg:#020805; --chassis:#0a120e; --panel:#0e1913; --border:#1e4630; --neon:#00ff7f; --cyan:#22d3ee; --amber:#f59e0b; --rose:#fb7185; --text:#dcfce7; --muted:#86efac; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { background:var(--bg); color:var(--text); font-family:"JetBrains Mono","Fira Code","Courier New",monospace; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:26px 16px; overflow-x:hidden; position:relative; }
+    #matrixCanvas { position:fixed; inset:0; width:100%; height:100%; opacity:0.24; pointer-events:none; z-index:0; }
+    #confettiCanvas { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:60; display:none; }
+    body::after { content:""; position:fixed; inset:0; background:repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px, rgba(0,255,127,0.03) 3px, rgba(0,0,0,0.22) 4px); pointer-events:none; z-index:1; }
+    @keyframes modalPop { 0%{opacity:0;transform:translateY(22px) scale(0.86);} 70%{transform:translateY(-4px) scale(1.03);} 100%{opacity:1;transform:translateY(0) scale(1);} }
+    @keyframes blinkSlow { 0%,100%{opacity:0.2;transform:scale(0.9);} 50%{opacity:1;transform:scale(1.08);} }
+    @keyframes blinkFast { 0%,100%{opacity:1;} 50%{opacity:0.08;} }
+    @keyframes flagBtnHang { 0%,100%{transform:rotate(7deg);} 50%{transform:rotate(11.5deg);} }
+    .rig { width:100%; max-width:860px; background:linear-gradient(180deg,#101d16 0%,var(--chassis) 100%); border:2px solid #26593d; border-radius:18px; padding:22px 24px 26px; position:relative; z-index:2; box-shadow:0 24px 70px rgba(0,0,0,0.85),0 0 38px rgba(0,255,127,0.12); }
+    .bezel { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:10px 14px; margin-bottom:18px; background:#050c08; border:1px solid var(--border); border-radius:12px; }
+    .leds { display:flex; align-items:center; gap:10px; }
+    .led { width:11px; height:11px; border-radius:50%; }
+    .led.dead { background:#232825; border:1px solid #3c4640; opacity:0.65; }
+    .led.slow { background:var(--amber); box-shadow:0 0 12px var(--amber); animation:blinkSlow 3.2s ease-in-out infinite; }
+    .led.fast { background:var(--rose); box-shadow:0 0 12px var(--rose); animation:blinkFast 0.28s steps(1,end) infinite; }
+    .led.steady { background:var(--neon); box-shadow:0 0 14px var(--neon); }
+    .bezel-label { font-size:0.74rem; letter-spacing:0.14em; color:var(--muted); text-transform:uppercase; }
+    .hero { text-align:center; margin-bottom:22px; }
+    .hero h1 { font-size:clamp(2rem,5vw,3rem); letter-spacing:0.12em; color:var(--neon); text-shadow:0 0 22px rgba(0,255,127,0.45); margin-bottom:8px; }
+    .hero p { color:var(--muted); font-size:0.9rem; }
+    .grid { display:flex; flex-direction:column; gap:18px; }
+    .module { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:20px 22px; position:relative; overflow:hidden; }
+    .mod-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+    .mod-head h2 { font-size:1.06rem; color:#f0fdf4; letter-spacing:0.06em; }
+    .levers { display:flex; flex-wrap:wrap; gap:12px; }
+    .lever-btn { display:inline-flex; align-items:center; gap:10px; padding:8px 13px; border-radius:9px; background:#060d09; border:1px solid #2b5c41; color:var(--text); font-family:inherit; font-size:0.78rem; cursor:pointer; }
+    .track { width:34px; height:18px; border-radius:999px; background:#13261c; border:1px solid #356e4f; position:relative; }
+    .thumb { width:12px; height:12px; border-radius:50%; background:var(--amber); position:absolute; top:2px; left:2px; transition:transform 0.22s ease,background 0.2s; }
+    .lever-btn.on { border-color:var(--neon); }
+    .lever-btn.on .track { background:rgba(0,255,127,0.22); }
+    .lever-btn.on .thumb { transform:translateX(16px); background:var(--neon); }
+    .term-row { background:#040906; border:1px solid #1d422d; border-radius:10px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; overflow-x:auto; }
+    .term-row code { color:var(--neon); font-size:0.88rem; white-space:nowrap; }
+    .pop-wrap { display:inline-block; perspective:850px; }
+    .pop-3d { transform-style:preserve-3d; transition:transform 0.16s ease,box-shadow 0.18s ease; }
+    .copy-btn { background:rgba(0,255,127,0.12); color:var(--neon); border:1px solid rgba(0,255,127,0.45); border-radius:7px; padding:6px 12px; font-family:inherit; font-size:0.78rem; cursor:pointer; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; padding:13px 22px; border-radius:10px; border:none; font-family:inherit; font-size:0.92rem; font-weight:700; text-decoration:none; cursor:pointer; }
+    .btn-neon { background:linear-gradient(135deg,#059669,var(--neon)); color:#021109; margin-bottom:14px; }
+    .btn-cyan { background:linear-gradient(135deg,#0891b2,var(--cyan)); color:#021017; transform-origin:12px 4px; animation:flagBtnHang 4.2s ease-in-out infinite; }
+    .btn-cyan.popped { animation:none; }
+    form { display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
+    input[type="text"] { flex:1; min-width:240px; padding:13px 15px; border-radius:10px; border:1px solid #2a5b40; background:#040906; color:#f0fdf4; font-family:inherit; font-size:0.92rem; }
+    .status { margin-top:14px; min-height:22px; font-size:0.9rem; }
+    .status.ok { color:var(--neon); }
+    .status.err { color:var(--rose); }
+    .toast { position:fixed; right:20px; bottom:20px; max-width:340px; background:#08150e; border:1px solid var(--neon); border-left:5px solid var(--neon); color:#ecfdf5; padding:13px 16px; border-radius:10px; font-size:0.82rem; z-index:20; opacity:0; transform:translateY(16px); pointer-events:none; transition:opacity 0.22s ease,transform 0.25s ease; }
+    .toast.show { opacity:1; transform:translateY(0); }
+    .modal-backdrop { position:fixed; inset:0; background:rgba(2,8,5,0.84); backdrop-filter:blur(6px); display:none; align-items:center; justify-content:center; padding:20px; z-index:50; }
+    .modal-backdrop.open { display:flex; }
+    .modal-card { width:100%; max-width:480px; background:linear-gradient(180deg,#112419 0%,#09120d 100%); border:2px solid var(--neon); border-radius:18px; padding:30px 26px; text-align:center; box-shadow:0 24px 80px rgba(0,0,0,0.9),0 0 42px rgba(0,255,127,0.35); animation:modalPop 0.38s cubic-bezier(0.2,0.9,0.25,1) both; }
+    .modal-tag { display:inline-block; font-size:0.72rem; letter-spacing:0.16em; text-transform:uppercase; color:var(--neon); border:1px solid rgba(0,255,127,0.45); background:rgba(0,255,127,0.1); padding:4px 12px; border-radius:999px; margin-bottom:14px; }
+    .modal-card h2 { font-size:clamp(1.6rem,4vw,2.2rem); color:#f0fdf4; margin-bottom:10px; }
+    .modal-card p { color:var(--muted); font-size:0.9rem; line-height:1.6; margin-bottom:18px; }
+    .modal-flag { background:#040906; border:1px solid #2b6344; border-radius:10px; padding:12px 14px; color:var(--neon); margin-bottom:20px; word-break:break-all; }
+    .modal-actions { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+    body.overdrive .led.slow { animation-duration:0.8s !important; }
+  </style>
+</head>
+<body>
+  <canvas id="matrixCanvas"></canvas>
+  <canvas id="confettiCanvas"></canvas>
+  <main class="rig">
+    <div class="bezel">
+      <div class="leds"><span class="led dead"></span><span class="led slow"></span><span class="led fast"></span><span class="led steady"></span></div>
+      <div class="bezel-label">SYS // DEBIAN-MESH-01 // ACTIVE</div>
+    </div>
+    <header class="hero">
+      <h1>Absolute CTF</h1>
+      <p>Target Host: <strong>100.110.214.195</strong> &bull; Pull the VPN script, flip the relays, and verify the final flag.</p>
+    </header>
+    <div class="grid">
+      <section class="module">
+        <div class="mod-head">
+          <h2>01 // Uplink &amp; Lever Deck</h2>
+          <div class="levers">
+            <button type="button" class="lever-btn on" data-lever="vpn" onclick="toggleLever(this,'NetBird relay armed')"><span class="track"><span class="thumb"></span></span><span>VPN Relay</span></button>
+            <button type="button" class="lever-btn" data-lever="turbo" onclick="toggleLever(this,'Clock overdrive toggled')"><span class="track"><span class="thumb"></span></span><span>Overdrive</span></button>
+            <button type="button" class="lever-btn on" data-lever="stealth" onclick="toggleLever(this,'Packet cloak engaged')"><span class="track"><span class="thumb"></span></span><span>Cloak</span></button>
+          </div>
+        </div>
+        <div class="term-row"><code id="targetIp">100.110.214.195</code><span class="pop-wrap"><button class="copy-btn pop-3d" type="button" onclick="copyText('targetIp',this)">Copy IP</button></span></div>
+        <span class="pop-wrap"><a href="ctf-setup.sh" download="ctf-setup.sh" class="btn btn-neon pop-3d" onclick="popToast('Downloading ctf-setup.sh...')">Download ctf-setup.sh</a></span>
+        <div class="term-row"><code id="cmdRun">chmod +x ctf-setup.sh && sudo ./ctf-setup.sh</code><span class="pop-wrap"><button class="copy-btn pop-3d" type="button" onclick="copyText('cmdRun',this)">Copy Cmd</button></span></div>
+      </section>
+      <section class="module">
+        <div class="mod-head"><h2>02 // Final Flag Gate</h2></div>
+        <form id="flagForm">
+          <input type="text" id="flagInput" placeholder="flag{...}" autocomplete="off" required />
+          <span class="pop-wrap"><button type="submit" class="btn btn-cyan pop-3d">Verify Flag</button></span>
+        </form>
+        <div id="status" class="status"></div>
+      </section>
+    </div>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="winModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <div class="modal-card">
+      <div class="modal-tag">Challenge Cleared</div>
+      <h2 id="winTitle">Congratulations!</h2>
+      <p>Final flag verified. The abandoned rig just gave up its last secret.</p>
+      <div class="modal-flag" id="winFlagText">flag{Engl15H_0R_5PaN15h}</div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-neon" onclick="launchPopperBurst()">Pop Again</button>
+        <button type="button" class="btn btn-cyan" onclick="closeWinModal()">Close</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const FINAL_FLAG = "flag{Engl15H_0R_5PaN15h}";
+    document.querySelectorAll(".pop-3d").forEach((el) => {
+      el.addEventListener("mousemove", (e) => {
+        const r = el.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - 0.5;
+        const y = (e.clientY - r.top) / r.height - 0.5;
+        el.classList.add("popped");
+        el.style.transform = `translate3d(0,-2px,10px) scale(1.025) rotateX(${(-y*8).toFixed(1)}deg) rotateY(${(x*9).toFixed(1)}deg)`;
+      });
+      el.addEventListener("mouseleave", () => { el.classList.remove("popped"); el.style.transform = ""; });
+    });
+    const canvas = document.getElementById("matrixCanvas"), ctx = canvas.getContext("2d");
+    const chars = "01ABCDEFCTF{}#$*"; let drops = [];
+    function resizeMatrix(){ canvas.width = innerWidth; canvas.height = innerHeight; drops = Array.from({length:Math.floor(canvas.width/16)},()=>Math.random()*-40); }
+    resizeMatrix(); addEventListener("resize", resizeMatrix);
+    setInterval(()=>{ ctx.fillStyle="rgba(2,8,5,0.14)"; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.fillStyle="#00ff7f"; ctx.font="14px monospace"; for(let i=0;i<drops.length;i++){ ctx.fillText(chars[Math.floor(Math.random()*chars.length)],i*16,drops[i]*16); if(drops[i]*16>canvas.height&&Math.random()>0.975)drops[i]=0; drops[i]+=0.9; } },45);
+    const confettiCanvas = document.getElementById("confettiCanvas"), cctx = confettiCanvas.getContext("2d");
+    let flakes = [], confettiRaf = null;
+    const flakeColors = ["#00ff7f","#22d3ee","#f59e0b","#fb7185","#a855f7","#fef08a"];
+    function resizeConfetti(){ confettiCanvas.width = innerWidth; confettiCanvas.height = innerHeight; }
+    resizeConfetti(); addEventListener("resize", resizeConfetti);
+    function launchPopperBurst(){
+      resizeConfetti(); confettiCanvas.style.display = "block";
+      const cx = confettiCanvas.width/2, cy = confettiCanvas.height*0.45;
+      for(let i=0;i<220;i++){
+        const corner = i%5===0;
+        const angle = corner ? (Math.random()<0.5?-Math.PI*0.35:-Math.PI*0.65)+(Math.random()-0.5)*0.4 : Math.random()*Math.PI*2;
+        const speed = corner ? 9+Math.random()*11 : 4+Math.random()*10;
+        flakes.push({ x:corner?(Math.random()<0.5?0:confettiCanvas.width):cx+(Math.random()-0.5)*140, y:corner?confettiCanvas.height*0.85:cy+(Math.random()-0.5)*60, vx:Math.cos(angle)*speed, vy:Math.sin(angle)*speed-3, w:6+Math.random()*8, h:4+Math.random()*6, rot:Math.random()*Math.PI*2, vrot:(Math.random()-0.5)*0.28, color:flakeColors[Math.floor(Math.random()*flakeColors.length)], life:1, decay:0.0045+Math.random()*0.0055 });
+      }
+      if(!confettiRaf) confettiRaf = requestAnimationFrame(stepConfetti);
+    }
+    function stepConfetti(){
+      cctx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);
+      for(let i=flakes.length-1;i>=0;i--){
+        const f = flakes[i]; f.vy+=0.22; f.vx*=0.99; f.x+=f.vx+Math.sin(f.rot)*0.7; f.y+=f.vy; f.rot+=f.vrot; f.life-=f.decay;
+        if(f.life<=0||f.y>confettiCanvas.height+30){ flakes.splice(i,1); continue; }
+        cctx.save(); cctx.globalAlpha=Math.max(0,f.life); cctx.translate(f.x,f.y); cctx.rotate(f.rot); cctx.fillStyle=f.color; cctx.fillRect(-f.w/2,-f.h/2,f.w,f.h); cctx.restore();
+      }
+      if(flakes.length>0) confettiRaf=requestAnimationFrame(stepConfetti); else { confettiRaf=null; confettiCanvas.style.display="none"; }
+    }
+    const winModal = document.getElementById("winModal");
+    function openWinModal(flagValue){ document.getElementById("winFlagText").textContent=flagValue; winModal.classList.add("open"); launchPopperBurst(); }
+    function closeWinModal(){ winModal.classList.remove("open"); }
+    winModal.addEventListener("click",(e)=>{ if(e.target===winModal) closeWinModal(); });
+    let toastTimer;
+    function popToast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),2200); }
+    function toggleLever(btn,label){ btn.classList.toggle("on"); const active=btn.classList.contains("on"); if(btn.dataset.lever==="turbo") document.body.classList.toggle("overdrive",active); popToast(`${label}: ${active?"ONLINE":"STANDBY"}`); }
+    const form=document.getElementById("flagForm"), input=document.getElementById("flagInput"), status=document.getElementById("status");
+    form.addEventListener("submit",(e)=>{ e.preventDefault(); const val=input.value.trim(); if(val===FINAL_FLAG){ status.className="status ok"; status.textContent="ACCESS GRANTED — Final flag verified."; popToast("Flag accepted! Target pwned."); openWinModal(val); } else { status.className="status err"; status.textContent="DENIED — Flag mismatch, keep enumerating."; popToast("Incorrect flag — check telemetry."); } });
+    function copyText(id,btn){ const el=document.getElementById(id); if(!el)return; const text=el.textContent.trim(); const ok=()=>{ const p=btn.textContent; btn.textContent="Copied!"; popToast(`Copied: ${text}`); setTimeout(()=>btn.textContent=p,1400); }; if(navigator.clipboard&&window.isSecureContext) navigator.clipboard.writeText(text).then(ok).catch(()=>fallbackCopy(text,ok)); else fallbackCopy(text,ok); }
+    function fallbackCopy(text,ok){ const ta=document.createElement("textarea"); ta.value=text; ta.setAttribute("readonly",""); ta.style.position="fixed"; ta.style.left="-9999px"; document.body.appendChild(ta); ta.select(); try{if(document.execCommand("copy"))ok();}finally{document.body.removeChild(ta);} }
+  </script>
+</body>
+</html>
