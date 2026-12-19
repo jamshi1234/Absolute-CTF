@@ -68,7 +68,7 @@
       100% { opacity: 1; transform: scale(1.06); }
     }
 
-    /* Full-screen purple popper/confetti canvas ABOVE the modal */
+    /* Full-screen purple radial popper canvas ABOVE the modal */
     #popperCanvas {
       position: fixed;
       inset: 0;
@@ -481,10 +481,11 @@
       }
     }
 
-    /* Purple confetti/popper burst */
+    /* Radial circular purple popper from popup center (no gravity) */
     const popperCanvas = document.getElementById("popperCanvas");
     const pctx = popperCanvas ? popperCanvas.getContext("2d") : null;
     let particles = [];
+    let rings = [];
     let popperRaf = null;
 
     function resizePopperCanvas() {
@@ -499,36 +500,45 @@
 
     const PURPLE_POPPER_COLORS = ["#a855f7", "#c084fc", "#e879f9", "#9333ea", "#d8b4fe", "#f0abfc"];
 
-    function spawnCannon(originX, originY, angleBase, count) {
-      for (let i = 0; i < count; i++) {
-        const spread = (Math.random() - 0.5) * 1.1;
-        const angle = angleBase + spread;
-        const speed = 7 + Math.random() * 11;
-        particles.push({
-          x: originX,
-          y: originY,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 2.5,
-          w: 5 + Math.random() * 6,
-          h: 3 + Math.random() * 4,
-          rot: Math.random() * Math.PI * 2,
-          vRot: (Math.random() - 0.5) * 0.25,
-          gravity: 0.24 + Math.random() * 0.08,
-          drag: 0.985,
-          alpha: 1,
-          decay: 0.007 + Math.random() * 0.006,
-          color: PURPLE_POPPER_COLORS[Math.floor(Math.random() * PURPLE_POPPER_COLORS.length)]
-        });
+    function getPopupCenter() {
+      const card = document.querySelector("#winModal.open .modal-card");
+      if (card) {
+        const rect = card.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
       }
+      return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
     }
 
     function launchPopperBurst() {
       if (!pctx || !popperCanvas) return;
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      spawnCannon(w * 0.12, h * 0.88, -Math.PI * 0.36, 75);
-      spawnCannon(w * 0.88, h * 0.88, -Math.PI * 0.64, 75);
-      spawnCannon(w * 0.5,  h * 0.45, -Math.PI * 0.5,  55);
+      const { x: cx, y: cy } = getPopupCenter();
+
+      // Expanding circular shockwave rings from popup center
+      rings.push({ x: cx, y: cy, radius: 18, maxRadius: 270, alpha: 0.9, color: "#e879f9", width: 3 });
+      rings.push({ x: cx, y: cy, radius: 6,  maxRadius: 190, alpha: 0.85, color: "#c084fc", width: 2 });
+
+      // Evenly distributed radial ring burst (no gravity / no downward pull)
+      const count = 96;
+      for (let i = 0; i < count; i++) {
+        const baseAngle = (Math.PI * 2 * i) / count;
+        const angle = baseAngle + (Math.random() - 0.5) * 0.04;
+        const speed = 5.5 + Math.random() * 6.5;
+        particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          drag: 0.955,
+          size: 4 + Math.random() * 5,
+          rot: angle,
+          vRot: (Math.random() - 0.5) * 0.14,
+          alpha: 1,
+          decay: 0.014 + Math.random() * 0.008,
+          shape: i % 3 === 0 ? "circle" : "rect",
+          color: PURPLE_POPPER_COLORS[i % PURPLE_POPPER_COLORS.length]
+        });
+      }
+
       if (!popperRaf) {
         popperRaf = requestAnimationFrame(stepPopper);
       }
@@ -540,29 +550,53 @@
       const h = window.innerHeight;
       pctx.clearRect(0, 0, w, h);
 
-      const next = [];
+      const nextRings = [];
+      for (const r of rings) {
+        r.radius += (r.maxRadius - r.radius) * 0.08 + 3.5;
+        r.alpha *= 0.94;
+        if (r.alpha > 0.03 && r.radius < r.maxRadius) {
+          pctx.save();
+          pctx.globalAlpha = r.alpha;
+          pctx.strokeStyle = r.color;
+          pctx.lineWidth = r.width;
+          pctx.beginPath();
+          pctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+          pctx.stroke();
+          pctx.restore();
+          nextRings.push(r);
+        }
+      }
+      rings = nextRings;
+
+      const nextParticles = [];
       for (const pt of particles) {
         pt.vx *= pt.drag;
-        pt.vy = pt.vy * pt.drag + pt.gravity;
+        pt.vy *= pt.drag;
         pt.x += pt.vx;
         pt.y += pt.vy;
         pt.rot += pt.vRot;
         pt.alpha -= pt.decay;
 
-        if (pt.alpha > 0.02 && pt.y < h + 40) {
+        if (pt.alpha > 0.02) {
           pctx.save();
           pctx.globalAlpha = Math.max(0, pt.alpha);
           pctx.translate(pt.x, pt.y);
           pctx.rotate(pt.rot);
           pctx.fillStyle = pt.color;
-          pctx.fillRect(-pt.w / 2, -pt.h / 2, pt.w, pt.h);
+          if (pt.shape === "circle") {
+            pctx.beginPath();
+            pctx.arc(0, 0, pt.size * 0.55, 0, Math.PI * 2);
+            pctx.fill();
+          } else {
+            pctx.fillRect(-pt.size, -pt.size * 0.35, pt.size * 2, pt.size * 0.7);
+          }
           pctx.restore();
-          next.push(pt);
+          nextParticles.push(pt);
         }
       }
-      particles = next;
+      particles = nextParticles;
 
-      if (particles.length > 0) {
+      if (particles.length > 0 || rings.length > 0) {
         popperRaf = requestAnimationFrame(stepPopper);
       } else {
         pctx.clearRect(0, 0, w, h);
@@ -575,7 +609,7 @@
 
     function openWinModal() {
       if (winModal) winModal.classList.add("open");
-      launchPopperBurst();
+      requestAnimationFrame(() => launchPopperBurst());
     }
 
     function closeWinModal() {
