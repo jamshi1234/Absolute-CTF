@@ -68,15 +68,14 @@
       100% { opacity: 1; transform: scale(1.06); }
     }
 
-    /* Full-screen purple laser beam overlay (no confetti/popper) */
-    #laserCanvas {
+    /* Full-screen purple popper/confetti canvas */
+    #popperCanvas {
       position: fixed;
       inset: 0;
       width: 100vw;
       height: 100vh;
       z-index: 950;
       pointer-events: none;
-      mix-blend-mode: screen;
     }
 
     .rig {
@@ -368,7 +367,7 @@
   </style>
 </head>
 <body>
-  <canvas id="laserCanvas" aria-hidden="true"></canvas>
+  <canvas id="popperCanvas" aria-hidden="true"></canvas>
 
   <main class="rig">
     <div class="bezel">
@@ -436,7 +435,7 @@
       <p>Final flag verified. The abandoned rig just gave up its last secret.</p>
       <div class="modal-flag" id="winFlagText"></div>
       <div class="modal-actions">
-        <button type="button" class="btn btn-neon pop-3d" onclick="launchLaserSweep()">Lasers Again</button>
+        <button type="button" class="btn btn-neon pop-3d" onclick="launchPopperBurst()">Pop Again</button>
         <button type="button" class="btn btn-cyan pop-3d" onclick="closeWinModal()">Close</button>
       </div>
     </div>
@@ -482,129 +481,92 @@
       }
     }
 
-    /* Full-screen moving purple laser beams */
-    const laserCanvas = document.getElementById("laserCanvas");
-    const lctx = laserCanvas ? laserCanvas.getContext("2d") : null;
-    let beams = [];
-    let laserRaf = null;
-    let laserEndTime = 0;
+    /* Purple confetti/popper burst */
+    const popperCanvas = document.getElementById("popperCanvas");
+    const pctx = popperCanvas ? popperCanvas.getContext("2d") : null;
+    let particles = [];
+    let popperRaf = null;
 
-    function resizeLaserCanvas() {
-      if (!laserCanvas) return;
+    function resizePopperCanvas() {
+      if (!popperCanvas) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      laserCanvas.width = Math.floor(window.innerWidth * dpr);
-      laserCanvas.height = Math.floor(window.innerHeight * dpr);
-      if (lctx) lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      popperCanvas.width = Math.floor(window.innerWidth * dpr);
+      popperCanvas.height = Math.floor(window.innerHeight * dpr);
+      if (pctx) pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-    resizeLaserCanvas();
-    window.addEventListener("resize", resizeLaserCanvas);
+    resizePopperCanvas();
+    window.addEventListener("resize", resizePopperCanvas);
 
-    const LASER_PALETTE = [
-      { core: "#f5d0fe", glow: "#c084fc" },
-      { core: "#fae8ff", glow: "#a855f7" },
-      { core: "#f0abfc", glow: "#e879f9" },
-      { core: "#ddd6fe", glow: "#9333ea" }
-    ];
+    const PURPLE_POPPER_COLORS = ["#a855f7", "#c084fc", "#e879f9", "#9333ea", "#d8b4fe", "#f0abfc"];
 
-    function createBeam(w, h) {
-      const mode = Math.random();
-      const color = LASER_PALETTE[Math.floor(Math.random() * LASER_PALETTE.length)];
-      const width = 1.6 + Math.random() * 2.6;
-      const length = Math.max(w, h) * (0.45 + Math.random() * 0.65);
-
-      if (mode < 0.45) {
-        // Horizontal sweep
-        const fromLeft = Math.random() < 0.5;
-        const y = Math.random() * h;
-        const vx = (fromLeft ? 1 : -1) * (16 + Math.random() * 22);
-        return { x: fromLeft ? -length : w + length, y, vx, vy: (Math.random() - 0.5) * 1.4, length, width, color, alpha: 0.95 };
-      } else if (mode < 0.78) {
-        // Vertical sweep
-        const fromTop = Math.random() < 0.5;
-        const x = Math.random() * w;
-        const vy = (fromTop ? 1 : -1) * (15 + Math.random() * 20);
-        return { x, y: fromTop ? -length : h + length, vx: (Math.random() - 0.5) * 1.4, vy, length, width, color, alpha: 0.95 };
-      } else {
-        // Diagonal sweep
-        const angle = (Math.random() < 0.5 ? 1 : -1) * (0.45 + Math.random() * 0.65);
-        const speed = 18 + Math.random() * 20;
-        const fromLeft = Math.random() < 0.5;
-        const vx = Math.cos(angle) * speed * (fromLeft ? 1 : -1);
-        const vy = Math.sin(angle) * speed * (fromLeft ? 1 : -1);
-        return {
-          x: fromLeft ? -length * 0.5 : w + length * 0.5,
-          y: Math.random() * h,
-          vx, vy, length, width, color, alpha: 0.95
-        };
+    function spawnCannon(originX, originY, angleBase, count) {
+      for (let i = 0; i < count; i++) {
+        const spread = (Math.random() - 0.5) * 1.1;
+        const angle = angleBase + spread;
+        const speed = 7 + Math.random() * 11;
+        particles.push({
+          x: originX,
+          y: originY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.5,
+          w: 5 + Math.random() * 6,
+          h: 3 + Math.random() * 4,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.25,
+          gravity: 0.24 + Math.random() * 0.08,
+          drag: 0.985,
+          alpha: 1,
+          decay: 0.007 + Math.random() * 0.006,
+          color: PURPLE_POPPER_COLORS[Math.floor(Math.random() * PURPLE_POPPER_COLORS.length)]
+        });
       }
     }
 
-    function launchLaserSweep() {
-      if (!lctx || !laserCanvas) return;
+    function launchPopperBurst() {
+      if (!pctx || !popperCanvas) return;
       const w = window.innerWidth;
       const h = window.innerHeight;
-      laserEndTime = performance.now() + 5200;
-      for (let i = 0; i < 24; i++) {
-        beams.push(createBeam(w, h));
-      }
-      if (!laserRaf) {
-        laserRaf = requestAnimationFrame(stepLasers);
+      spawnCannon(w * 0.12, h * 0.88, -Math.PI * 0.36, 75);
+      spawnCannon(w * 0.88, h * 0.88, -Math.PI * 0.64, 75);
+      spawnCannon(w * 0.5,  h * 0.45, -Math.PI * 0.5,  55);
+      if (!popperRaf) {
+        popperRaf = requestAnimationFrame(stepPopper);
       }
     }
 
-    function stepLasers(now) {
-      if (!lctx || !laserCanvas) return;
+    function stepPopper() {
+      if (!pctx || !popperCanvas) return;
       const w = window.innerWidth;
       const h = window.innerHeight;
+      pctx.clearRect(0, 0, w, h);
 
-      lctx.clearRect(0, 0, w, h);
+      const next = [];
+      for (const pt of particles) {
+        pt.vx *= pt.drag;
+        pt.vy = pt.vy * pt.drag + pt.gravity;
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.rot += pt.vRot;
+        pt.alpha -= pt.decay;
 
-      // Spawn fresh beams while active window is open
-      if (now < laserEndTime && beams.length < 32 && Math.random() < 0.65) {
-        beams.push(createBeam(w, h));
-      }
-
-      const nextBeams = [];
-      for (const b of beams) {
-        const mag = Math.hypot(b.vx, b.vy) || 1;
-        const ux = b.vx / mag;
-        const uy = b.vy / mag;
-        const x2 = b.x - ux * b.length;
-        const y2 = b.y - uy * b.length;
-
-        const grad = lctx.createLinearGradient(x2, y2, b.x, b.y);
-        grad.addColorStop(0, "rgba(168, 85, 247, 0)");
-        grad.addColorStop(0.65, b.color.glow);
-        grad.addColorStop(1, b.color.core);
-
-        lctx.save();
-        lctx.globalAlpha = b.alpha;
-        lctx.strokeStyle = grad;
-        lctx.lineWidth = b.width;
-        lctx.lineCap = "round";
-        lctx.shadowColor = b.color.glow;
-        lctx.shadowBlur = 18;
-        lctx.beginPath();
-        lctx.moveTo(x2, y2);
-        lctx.lineTo(b.x, b.y);
-        lctx.stroke();
-        lctx.restore();
-
-        b.x += b.vx;
-        b.y += b.vy;
-
-        const margin = b.length + 140;
-        if (b.x > -margin && b.x < w + margin && b.y > -margin && b.y < h + margin) {
-          nextBeams.push(b);
+        if (pt.alpha > 0.02 && pt.y < h + 40) {
+          pctx.save();
+          pctx.globalAlpha = Math.max(0, pt.alpha);
+          pctx.translate(pt.x, pt.y);
+          pctx.rotate(pt.rot);
+          pctx.fillStyle = pt.color;
+          pctx.fillRect(-pt.w / 2, -pt.h / 2, pt.w, pt.h);
+          pctx.restore();
+          next.push(pt);
         }
       }
-      beams = nextBeams;
+      particles = next;
 
-      if (beams.length > 0 || now < laserEndTime) {
-        laserRaf = requestAnimationFrame(stepLasers);
+      if (particles.length > 0) {
+        popperRaf = requestAnimationFrame(stepPopper);
       } else {
-        lctx.clearRect(0, 0, w, h);
-        laserRaf = null;
+        pctx.clearRect(0, 0, w, h);
+        popperRaf = null;
       }
     }
 
@@ -613,7 +575,7 @@
 
     function openWinModal() {
       if (winModal) winModal.classList.add("open");
-      launchLaserSweep();
+      launchPopperBurst();
     }
 
     function closeWinModal() {
