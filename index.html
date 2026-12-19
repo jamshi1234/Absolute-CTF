@@ -6,18 +6,18 @@
   <title>Absolute CTF // Rig Portal</title>
   <style>
     :root {
-      --bg-deep: #0b0614;
-      --bg-panel: #140b24;
-      --bg-card: #1b0f30;
-      --border: #3a2066;
+      --bg-deep: #090412;
+      --bg-panel: #130a24;
+      --bg-card: #1b0e33;
+      --border: #43237a;
       --purple: #a855f7;
       --purple-bright: #c084fc;
-      --purple-glow: rgba(168, 85, 247, 0.35);
-      --violet-cyan: #e879f9;
-      --text: #f3e8ff;
-      --muted: #b794f4;
+      --purple-glow: rgba(168, 85, 247, 0.45);
+      --magenta: #e879f9;
+      --text: #f5ecff;
+      --muted: #c4a3ff;
       --danger: #fb7185;
-      --ok: #d8b4fe;
+      --ok: #e9d5ff;
     }
 
     * { box-sizing: border-box; }
@@ -26,22 +26,68 @@
       margin: 0;
       min-height: 100vh;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-      background:
-        radial-gradient(circle at 20% 0%, rgba(147, 51, 234, 0.22), transparent 45%),
-        radial-gradient(circle at 85% 15%, rgba(192, 132, 252, 0.14), transparent 40%),
-        var(--bg-deep);
+      background: var(--bg-deep);
       color: var(--text);
       padding: 24px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Animated purple grid + drifting ambient glows */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -120px;
+      z-index: -2;
+      background-image:
+        linear-gradient(to right, rgba(168, 85, 247, 0.09) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(168, 85, 247, 0.09) 1px, transparent 1px);
+      background-size: 44px 44px;
+      animation: gridDrift 18s linear infinite;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 18% 15%, rgba(147, 51, 234, 0.34), transparent 42%),
+        radial-gradient(circle at 82% 78%, rgba(232, 121, 249, 0.22), transparent 45%);
+      animation: auraPulse 9s ease-in-out infinite alternate;
+    }
+
+    @keyframes gridDrift {
+      0%   { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(44px, 44px, 0); }
+    }
+
+    @keyframes auraPulse {
+      0%   { opacity: 0.72; transform: scale(1); }
+      100% { opacity: 1; transform: scale(1.06); }
+    }
+
+    /* Full-screen purple laser beam overlay (no confetti/popper) */
+    #laserCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 950;
+      pointer-events: none;
+      mix-blend-mode: screen;
     }
 
     .rig {
       max-width: 920px;
       margin: 0 auto;
-      background: var(--bg-panel);
+      background: rgba(19, 10, 36, 0.94);
       border: 1px solid var(--border);
       border-radius: 14px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(192, 132, 252, 0.08);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75), 0 0 32px rgba(168, 85, 247, 0.18);
       overflow: hidden;
+      backdrop-filter: blur(6px);
     }
 
     .bezel {
@@ -50,40 +96,48 @@
       justify-content: space-between;
       gap: 12px;
       padding: 12px 18px;
-      background: #0f071c;
+      background: #0d061a;
       border-bottom: 1px solid var(--border);
       font-size: 12px;
       color: var(--muted);
     }
 
-    .leds { display: flex; gap: 8px; align-items: center; }
+    .leds { display: flex; gap: 9px; align-items: center; }
     .leds span {
       width: 10px;
       height: 10px;
       border-radius: 999px;
       display: inline-block;
     }
-    .led-dead { background: #581c87; }
-    .led-slow { background: #7e22ce; }
-    .led-fast { background: #a855f7; box-shadow: 0 0 8px var(--purple-glow); }
-    .led-steady { background: #e879f9; box-shadow: 0 0 10px rgba(232, 121, 249, 0.55); }
 
-    .hero {
-      padding: 24px 24px 12px;
+    .led-dead   { background: #4c1d95; opacity: 0.65; }
+    .led-slow   { background: #a855f7; animation: blinkSlow 2.4s ease-in-out infinite; }
+    .led-fast   { background: #c084fc; animation: blinkFast 0.75s ease-in-out infinite; }
+    .led-steady { background: #e879f9; animation: blinkPulse 1.4s ease-in-out infinite; }
+
+    @keyframes blinkSlow {
+      0%, 100% { opacity: 0.25; box-shadow: none; }
+      50%      { opacity: 1; box-shadow: 0 0 10px #a855f7; }
     }
 
+    @keyframes blinkFast {
+      0%, 100% { opacity: 0.2; transform: scale(0.9); }
+      50%      { opacity: 1; transform: scale(1.18); box-shadow: 0 0 12px #c084fc; }
+    }
+
+    @keyframes blinkPulse {
+      0%, 100% { opacity: 0.55; box-shadow: 0 0 4px rgba(232, 121, 249, 0.3); }
+      50%      { opacity: 1; box-shadow: 0 0 14px rgba(232, 121, 249, 0.9); }
+    }
+
+    .hero { padding: 24px 24px 12px; }
     .hero h1 {
       margin: 0 0 8px;
       font-size: 28px;
       color: var(--purple-bright);
-      text-shadow: 0 0 18px var(--purple-glow);
+      text-shadow: 0 0 20px var(--purple-glow);
     }
-
-    .hero p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 14px;
-    }
+    .hero p { margin: 0; color: var(--muted); font-size: 14px; }
 
     .grid {
       display: grid;
@@ -120,35 +174,55 @@
       padding: 8px 12px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: #120922;
+      background: #120824;
       color: var(--text);
       font: inherit;
       font-size: 12px;
       cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
+
+    .lever-btn:hover { transform: translateY(-2px); border-color: var(--purple-bright); }
+    .lever-btn:active { transform: translateY(1px) scale(0.97); }
 
     .lever-btn.on {
       border-color: var(--purple-bright);
       box-shadow: 0 0 14px var(--purple-glow);
+      animation: relayGlow 2.2s ease-in-out infinite;
+    }
+
+    @keyframes relayGlow {
+      0%, 100% { box-shadow: 0 0 10px rgba(168, 85, 247, 0.35); }
+      50%      { box-shadow: 0 0 20px rgba(232, 121, 249, 0.65); }
     }
 
     .track {
-      width: 26px;
-      height: 14px;
+      width: 28px;
+      height: 15px;
       border-radius: 999px;
       background: #2e1065;
       position: relative;
       display: inline-block;
+      transition: background 0.2s ease;
     }
 
+    .lever-btn.on .track { background: #7e22ce; }
+
     .thumb {
-      width: 10px;
-      height: 10px;
+      width: 11px;
+      height: 11px;
       border-radius: 50%;
-      background: var(--purple-bright);
+      background: var(--muted);
       position: absolute;
       top: 2px;
-      right: 2px;
+      left: 2px;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+    }
+
+    .lever-btn.on .thumb {
+      transform: translateX(13px);
+      background: var(--magenta);
+      box-shadow: 0 0 8px var(--magenta);
     }
 
     .term-row {
@@ -158,22 +232,22 @@
       gap: 10px;
       padding: 10px 12px;
       margin-top: 10px;
-      background: #0d0618;
-      border: 1px solid #2d1654;
+      background: #0c0518;
+      border: 1px solid #2f1759;
       border-radius: 8px;
       font-size: 12px;
       overflow-x: auto;
     }
 
-    code { color: var(--purple-bright); }
+    code { color: var(--purple-bright); white-space: nowrap; }
 
-    .btn {
+    .btn, .pop-3d {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       padding: 9px 14px;
       border-radius: 8px;
-      border: 1px solid var(--purple);
+      border: 1px solid var(--purple-bright);
       font: inherit;
       font-size: 12px;
       font-weight: 600;
@@ -181,78 +255,80 @@
       cursor: pointer;
       color: #fff;
       background: linear-gradient(135deg, #7e22ce, #a855f7);
-      box-shadow: 0 4px 16px var(--purple-glow);
+      box-shadow: 0 4px 0 #4c1d95, 0 8px 20px var(--purple-glow);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.18s ease;
+    }
+
+    .btn:hover, .pop-3d:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+      box-shadow: 0 6px 0 #4c1d95, 0 12px 26px rgba(232, 121, 249, 0.45);
+    }
+
+    .btn:active, .pop-3d:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #4c1d95, 0 3px 10px var(--purple-glow);
     }
 
     .btn-cyan {
       background: linear-gradient(135deg, #6b21a8, #c084fc);
-      color: #120522;
+      color: #130524;
     }
 
     .btn-neon {
       background: linear-gradient(135deg, #9333ea, #e879f9);
-      color: #120522;
+      color: #130524;
     }
 
-    .copy-btn {
-      padding: 5px 10px;
-      font-size: 11px;
-      flex-shrink: 0;
-    }
+    .copy-btn { padding: 6px 11px; font-size: 11px; flex-shrink: 0; }
 
-    form {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    form { display: flex; gap: 10px; flex-wrap: wrap; }
 
     input[type="text"] {
       flex: 1 1 200px;
       padding: 10px 12px;
       border-radius: 8px;
       border: 1px solid var(--border);
-      background: #0d0618;
+      background: #0c0518;
       color: var(--text);
       font: inherit;
       font-size: 13px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     input[type="text"]:focus {
       outline: none;
-      border-color: var(--purple-bright);
-      box-shadow: 0 0 0 3px var(--purple-glow);
+      border-color: var(--magenta);
+      box-shadow: 0 0 0 3px rgba(232, 121, 249, 0.25);
     }
 
-    .status {
-      margin-top: 12px;
-      min-height: 20px;
-      font-size: 13px;
-      color: var(--ok);
-    }
-
+    .status { margin-top: 12px; min-height: 20px; font-size: 13px; color: var(--ok); }
     .status.err { color: var(--danger); }
 
     .toast {
       position: fixed;
       right: 20px;
       bottom: 20px;
+      z-index: 1100;
       background: #241047;
       color: var(--text);
-      border: 1px solid var(--purple-bright);
+      border: 1px solid var(--magenta);
       padding: 10px 14px;
       border-radius: 8px;
       font-size: 12px;
       opacity: 0;
+      transform: translateY(8px);
       pointer-events: none;
-      transition: opacity 0.2s ease;
+      transition: opacity 0.2s ease, transform 0.2s ease;
     }
 
-    .toast.show { opacity: 1; }
+    .toast.show { opacity: 1; transform: translateY(0); }
 
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(8, 3, 16, 0.82);
+      z-index: 1000;
+      background: rgba(8, 3, 16, 0.84);
       display: none;
       align-items: center;
       justify-content: center;
@@ -268,37 +344,32 @@
       border: 1px solid var(--purple-bright);
       border-radius: 14px;
       padding: 24px;
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.8), 0 0 30px var(--purple-glow);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85), 0 0 32px var(--purple-glow);
       text-align: center;
+      animation: modalPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .modal-tag {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--violet-cyan);
-      margin-bottom: 8px;
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.92) translateY(8px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
     }
 
+    .modal-tag { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--magenta); margin-bottom: 8px; }
     .modal-flag {
       margin: 16px 0;
       padding: 12px;
       border-radius: 8px;
-      background: #0d0618;
+      background: #0c0518;
       border: 1px dashed var(--purple-bright);
       color: var(--purple-bright);
       word-break: break-all;
     }
-
-    .modal-actions {
-      display: flex;
-      gap: 10px;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
+    .modal-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
   </style>
 </head>
 <body>
+  <canvas id="laserCanvas" aria-hidden="true"></canvas>
+
   <main class="rig">
     <div class="bezel">
       <div class="leds">
@@ -332,16 +403,16 @@
 
         <div class="term-row">
           <code id="targetIp">100.110.214.195</code>
-          <button class="btn copy-btn" type="button" onclick="copyText('targetIp', this)">Copy IP</button>
+          <button class="btn copy-btn pop-3d" type="button" onclick="copyText('targetIp', this)">Copy IP</button>
         </div>
 
         <div class="term-row">
-          <a href="ctf-setup.sh" download="ctf-setup.sh" class="btn" onclick="popToast('Downloading ctf-setup.sh...')">Download ctf-setup.sh</a>
+          <a href="ctf-setup.sh" download="ctf-setup.sh" class="btn pop-3d" onclick="popToast('Downloading ctf-setup.sh...')">Download ctf-setup.sh</a>
         </div>
 
         <div class="term-row">
           <code id="cmdRun">chmod +x ctf-setup.sh &amp;&amp; ./ctf-setup.sh</code>
-          <button class="btn copy-btn" type="button" onclick="copyText('cmdRun', this)">Copy Cmd</button>
+          <button class="btn copy-btn pop-3d" type="button" onclick="copyText('cmdRun', this)">Copy Cmd</button>
         </div>
       </section>
 
@@ -349,7 +420,7 @@
         <div class="mod-head"><h2>02 // Final Flag Gate</h2></div>
         <form id="flagForm">
           <input type="text" id="flagInput" placeholder="flag{...}" autocomplete="off" required />
-          <button type="submit" class="btn btn-cyan">Verify Flag</button>
+          <button type="submit" class="btn btn-cyan pop-3d">Verify Flag</button>
         </form>
         <div id="status" class="status" role="status" aria-live="polite"></div>
       </section>
@@ -365,8 +436,8 @@
       <p>Final flag verified. The abandoned rig just gave up its last secret.</p>
       <div class="modal-flag" id="winFlagText"></div>
       <div class="modal-actions">
-        <button type="button" class="btn btn-neon" onclick="popToast('Flag celebration triggered.')">Pop Again</button>
-        <button type="button" class="btn btn-cyan" onclick="closeWinModal()">Close</button>
+        <button type="button" class="btn btn-neon pop-3d" onclick="launchLaserSweep()">Lasers Again</button>
+        <button type="button" class="btn btn-cyan pop-3d" onclick="closeWinModal()">Close</button>
       </div>
     </div>
   </div>
@@ -411,11 +482,138 @@
       }
     }
 
+    /* Full-screen moving purple laser beams */
+    const laserCanvas = document.getElementById("laserCanvas");
+    const lctx = laserCanvas ? laserCanvas.getContext("2d") : null;
+    let beams = [];
+    let laserRaf = null;
+    let laserEndTime = 0;
+
+    function resizeLaserCanvas() {
+      if (!laserCanvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      laserCanvas.width = Math.floor(window.innerWidth * dpr);
+      laserCanvas.height = Math.floor(window.innerHeight * dpr);
+      if (lctx) lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeLaserCanvas();
+    window.addEventListener("resize", resizeLaserCanvas);
+
+    const LASER_PALETTE = [
+      { core: "#f5d0fe", glow: "#c084fc" },
+      { core: "#fae8ff", glow: "#a855f7" },
+      { core: "#f0abfc", glow: "#e879f9" },
+      { core: "#ddd6fe", glow: "#9333ea" }
+    ];
+
+    function createBeam(w, h) {
+      const mode = Math.random();
+      const color = LASER_PALETTE[Math.floor(Math.random() * LASER_PALETTE.length)];
+      const width = 1.6 + Math.random() * 2.6;
+      const length = Math.max(w, h) * (0.45 + Math.random() * 0.65);
+
+      if (mode < 0.45) {
+        // Horizontal sweep
+        const fromLeft = Math.random() < 0.5;
+        const y = Math.random() * h;
+        const vx = (fromLeft ? 1 : -1) * (16 + Math.random() * 22);
+        return { x: fromLeft ? -length : w + length, y, vx, vy: (Math.random() - 0.5) * 1.4, length, width, color, alpha: 0.95 };
+      } else if (mode < 0.78) {
+        // Vertical sweep
+        const fromTop = Math.random() < 0.5;
+        const x = Math.random() * w;
+        const vy = (fromTop ? 1 : -1) * (15 + Math.random() * 20);
+        return { x, y: fromTop ? -length : h + length, vx: (Math.random() - 0.5) * 1.4, vy, length, width, color, alpha: 0.95 };
+      } else {
+        // Diagonal sweep
+        const angle = (Math.random() < 0.5 ? 1 : -1) * (0.45 + Math.random() * 0.65);
+        const speed = 18 + Math.random() * 20;
+        const fromLeft = Math.random() < 0.5;
+        const vx = Math.cos(angle) * speed * (fromLeft ? 1 : -1);
+        const vy = Math.sin(angle) * speed * (fromLeft ? 1 : -1);
+        return {
+          x: fromLeft ? -length * 0.5 : w + length * 0.5,
+          y: Math.random() * h,
+          vx, vy, length, width, color, alpha: 0.95
+        };
+      }
+    }
+
+    function launchLaserSweep() {
+      if (!lctx || !laserCanvas) return;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      laserEndTime = performance.now() + 5200;
+      for (let i = 0; i < 24; i++) {
+        beams.push(createBeam(w, h));
+      }
+      if (!laserRaf) {
+        laserRaf = requestAnimationFrame(stepLasers);
+      }
+    }
+
+    function stepLasers(now) {
+      if (!lctx || !laserCanvas) return;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      lctx.clearRect(0, 0, w, h);
+
+      // Spawn fresh beams while active window is open
+      if (now < laserEndTime && beams.length < 32 && Math.random() < 0.65) {
+        beams.push(createBeam(w, h));
+      }
+
+      const nextBeams = [];
+      for (const b of beams) {
+        const mag = Math.hypot(b.vx, b.vy) || 1;
+        const ux = b.vx / mag;
+        const uy = b.vy / mag;
+        const x2 = b.x - ux * b.length;
+        const y2 = b.y - uy * b.length;
+
+        const grad = lctx.createLinearGradient(x2, y2, b.x, b.y);
+        grad.addColorStop(0, "rgba(168, 85, 247, 0)");
+        grad.addColorStop(0.65, b.color.glow);
+        grad.addColorStop(1, b.color.core);
+
+        lctx.save();
+        lctx.globalAlpha = b.alpha;
+        lctx.strokeStyle = grad;
+        lctx.lineWidth = b.width;
+        lctx.lineCap = "round";
+        lctx.shadowColor = b.color.glow;
+        lctx.shadowBlur = 18;
+        lctx.beginPath();
+        lctx.moveTo(x2, y2);
+        lctx.lineTo(b.x, b.y);
+        lctx.stroke();
+        lctx.restore();
+
+        b.x += b.vx;
+        b.y += b.vy;
+
+        const margin = b.length + 140;
+        if (b.x > -margin && b.x < w + margin && b.y > -margin && b.y < h + margin) {
+          nextBeams.push(b);
+        }
+      }
+      beams = nextBeams;
+
+      if (beams.length > 0 || now < laserEndTime) {
+        laserRaf = requestAnimationFrame(stepLasers);
+      } else {
+        lctx.clearRect(0, 0, w, h);
+        laserRaf = null;
+      }
+    }
+
     const winModal = document.getElementById("winModal");
     const winFlagText = document.getElementById("winFlagText");
 
     function openWinModal() {
       if (winModal) winModal.classList.add("open");
+      launchLaserSweep();
     }
 
     function closeWinModal() {
