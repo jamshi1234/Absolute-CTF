@@ -146,20 +146,20 @@
 
     .grid {
       flex: 1;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      align-content: stretch;
-      gap: 18px;
+      display: flex;
+      flex-direction: column;
       padding: 16px 24px 28px;
     }
 
     .module {
+      width: 100%;
+      flex: 1;
       display: flex;
       flex-direction: column;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 18px;
+      padding: 20px;
     }
 
     .mod-head h2 {
@@ -167,6 +167,12 @@
       font-size: 15px;
       color: var(--purple-bright);
       letter-spacing: 0.04em;
+    }
+
+    .gate-section {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid #2f1759;
     }
 
     .levers {
@@ -423,15 +429,15 @@
           <code id="cmdRun">chmod +x ctf-setup.sh &amp;&amp; ./ctf-setup.sh</code>
           <button class="btn copy-btn pop-3d" type="button" onclick="copyText('cmdRun', this)">Copy Cmd</button>
         </div>
-      </section>
 
-      <section class="module">
-        <div class="mod-head"><h2>02 // Final Flag Gate</h2></div>
-        <form id="flagForm">
-          <input type="text" id="flagInput" placeholder="flag{...}" autocomplete="off" required />
-          <button type="submit" class="btn btn-cyan pop-3d">Verify Flag</button>
-        </form>
-        <div id="status" class="status" role="status" aria-live="polite"></div>
+        <div class="gate-section">
+          <div class="mod-head"><h2>02 // Final Flag Gate</h2></div>
+          <form id="flagForm">
+            <input type="text" id="flagInput" placeholder="flag{...}" autocomplete="off" required />
+            <button type="submit" class="btn btn-cyan pop-3d">Verify Flag</button>
+          </form>
+          <div id="status" class="status" role="status" aria-live="polite"></div>
+        </div>
       </section>
     </div>
   </main>
