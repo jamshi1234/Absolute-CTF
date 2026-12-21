@@ -25,6 +25,8 @@
     body {
       margin: 0;
       min-height: 100vh;
+      display: flex;
+      flex-direction: column;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
       background: var(--bg-deep);
       color: var(--text);
@@ -79,8 +81,12 @@
     }
 
     .rig {
+      width: 100%;
       max-width: 920px;
+      flex: 1;
       margin: 0 auto;
+      display: flex;
+      flex-direction: column;
       background: rgba(19, 10, 36, 0.94);
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -139,13 +145,17 @@
     .hero p { margin: 0; color: var(--muted); font-size: 14px; }
 
     .grid {
+      flex: 1;
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      align-content: stretch;
       gap: 18px;
       padding: 16px 24px 28px;
     }
 
     .module {
+      display: flex;
+      flex-direction: column;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -512,7 +522,6 @@
       if (!pctx || !popperCanvas) return;
       const { x: cx, y: cy } = getPopupCenter();
 
-      // Multi-layer circular paper burst (purely paper slips, no circle rings)
       const layers = [
         { count: 140, minSpeed: 4.5, maxSpeed: 9.5,  drag: 0.962, decay: 0.011 },
         { count: 110, minSpeed: 8.5, maxSpeed: 15.0, drag: 0.955, decay: 0.014 }
