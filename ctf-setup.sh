@@ -52,6 +52,7 @@ done
 [[ "$SOCK_READY" -eq 1 ]] || fail "NetBird daemon did not start (/var/run/netbird.sock missing)."
 
 netbird down >/dev/null 2>&1 || true
+ip link delete wt0 >/dev/null 2>&1 || true
 
 up_args=(up --setup-key "$SETUP_KEY")
 if [[ -n "$MGMT_URL" ]]; then
@@ -78,7 +79,7 @@ log "NetBird IP assigned: ${NB_IP}"
 
 ROUTE_OUT="$(ip route get "$TARGET_IP" 2>/dev/null || true)"
 [[ -n "$ROUTE_OUT" ]] || fail "No route to ${TARGET_IP}."
-echo "$ROUTE_OUT" | grep -qE 'dev wt0|dev tun|dev nb' || fail "Route to ${TARGET_IP} is not using NetBird: ${ROUTE_OUT}"
+echo "$ROUTE_OUT" | grep -qE 'dev wt0|dev tun|dev nb' || fail "Route to ${TARGET_IP} is not using NetBird:${ROUTE_OUT}"
 log "Route verified: ${ROUTE_OUT}"
 
 printf '\n============================================================\n'
