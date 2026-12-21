@@ -159,19 +159,25 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 20px;
+      padding: 24px;
     }
 
     .mod-head h2 {
-      margin: 0 0 14px;
+      margin: 0 0 16px;
       font-size: 15px;
       color: var(--purple-bright);
       letter-spacing: 0.04em;
     }
 
+    .rows {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
     .gate-section {
-      margin-top: 24px;
-      padding-top: 20px;
+      margin-top: auto;
+      padding-top: 28px;
       border-top: 1px solid #2f1759;
     }
 
@@ -179,7 +185,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 22px;
     }
 
     .lever-btn {
@@ -244,9 +250,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      margin-top: 10px;
+      gap: 12px;
+      padding: 13px 15px;
       background: #0c0518;
       border: 1px solid #2f1759;
       border-radius: 8px;
@@ -297,11 +302,11 @@
 
     .copy-btn { padding: 6px 11px; font-size: 11px; flex-shrink: 0; }
 
-    form { display: flex; gap: 10px; flex-wrap: wrap; }
+    form { display: flex; gap: 12px; flex-wrap: wrap; }
 
     input[type="text"] {
       flex: 1 1 200px;
-      padding: 10px 12px;
+      padding: 12px 14px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: #0c0518;
@@ -317,7 +322,7 @@
       box-shadow: 0 0 0 3px rgba(232, 121, 249, 0.25);
     }
 
-    .status { margin-top: 12px; min-height: 20px; font-size: 13px; color: var(--ok); }
+    .status { margin-top: 14px; min-height: 20px; font-size: 13px; color: var(--ok); }
     .status.err { color: var(--danger); }
 
     .toast {
@@ -416,18 +421,20 @@
           </button>
         </div>
 
-        <div class="term-row">
-          <code id="targetIp">100.110.214.195</code>
-          <button class="btn copy-btn pop-3d" type="button" onclick="copyText('targetIp', this)">Copy IP</button>
-        </div>
+        <div class="rows">
+          <div class="term-row">
+            <code id="targetIp">100.110.214.195</code>
+            <button class="btn copy-btn pop-3d" type="button" onclick="copyText('targetIp', this)">Copy IP</button>
+          </div>
 
-        <div class="term-row">
-          <a href="ctf-setup.sh" download="ctf-setup.sh" class="btn pop-3d" onclick="popToast('Downloading ctf-setup.sh...')">Download ctf-setup.sh</a>
-        </div>
+          <div class="term-row">
+            <a href="ctf-setup.sh" download="ctf-setup.sh" class="btn pop-3d" onclick="popToast('Downloading ctf-setup.sh...')">Download ctf-setup.sh</a>
+          </div>
 
-        <div class="term-row">
-          <code id="cmdRun">chmod +x ctf-setup.sh &amp;&amp; ./ctf-setup.sh</code>
-          <button class="btn copy-btn pop-3d" type="button" onclick="copyText('cmdRun', this)">Copy Cmd</button>
+          <div class="term-row">
+            <code id="cmdRun">chmod +x ctf-setup.sh &amp;&amp; ./ctf-setup.sh</code>
+            <button class="btn copy-btn pop-3d" type="button" onclick="copyText('cmdRun', this)">Copy Cmd</button>
+          </div>
         </div>
 
         <div class="gate-section">
